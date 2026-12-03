@@ -1,4 +1,4 @@
-name: Release MarkText
+name: Release MarkText Fork
 
 on:
   push:
@@ -19,6 +19,9 @@ jobs:
     name: Validate tag
     runs-on: ubuntu-latest
     steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7.0.1
+
       - name: Validate semver tag
         run: |
           tag="${GITHUB_REF_NAME}"
@@ -29,52 +32,31 @@ jobs:
           fi
           echo "Tag '$tag' is valid."
 
-  build:
-    name: Build (${{ matrix.name }})
-    needs: validate
-    runs-on: ${{ matrix.os }}
+      # electron-builder names the installer and latest.yml from this field, and
+      # electron-updater compares it against what is already installed. A tag
+      # that drifts from it would publish artifacts the updater never offers.
+      - name: Validate package version matches the tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version=$(python3 -c "import json; print(json.load(open('packages/desktop/package.json'))['version'])")
+          if [[ "v$version" != "$tag" ]]; then
+            echo "::error::Tag '$tag' does not match packages/desktop/package.json version '$version'"
+            exit 1
+          fi
+          echo "Package version '$version' matches tag '$tag'."
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux-x64
-            os: ubuntu-22.04
-            platform: linux
-            arch: x64
-          - name: linux-arm64
-            os: ubuntu-22.04-arm
-            platform: linux
-            arch: arm64
-          - name: windows-x64
-            os: windows-latest
-            platform: windows
-            arch: x64
-          - name: windows-arm64
-            os: windows-11-arm
-            platform: windows
-            arch: arm64
-          - name: macos-x64
-            os: macos-15-intel
-            platform: macos
-            arch: x64
-          - name: macos-arm64
-            os: macos-15
-            platform: macos
-            arch: arm64
+  build:
+    name: Build (windows-x64)
+    needs: validate
+    runs-on: windows-latest
 
     steps:
       - name: Check out Git repository
         uses: actions/checkout@v7.0.1
 
       - name: Enable Git long paths on Windows
-        if: matrix.platform == 'windows'
         shell: bash
         run: git config --global core.longpaths true
-
-      - name: Install Linux Build Dependencies
-        if: matrix.platform == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y icnsutils graphicsmagick xz-utils libx11-dev libxkbfile-dev gnome-keyring libsecret-1-dev libfontconfig-dev rpm
 
       - name: Install Python 3.12
         uses: actions/setup-python@v7.0.0
@@ -90,19 +72,10 @@ jobs:
       - name: Cache Electron binary
         uses: actions/cache@v6.1.0
         with:
-          path: |
-            ~/.cache/electron
-            ~/Library/Caches/electron
-            ~/AppData/Local/electron/Cache
-          key: electron-${{ matrix.os }}-${{ hashFiles('package.json') }}
+          path: ~/AppData/Local/electron/Cache
+          key: electron-windows-${{ hashFiles('package.json') }}
           restore-keys: |
-            electron-${{ matrix.os }}-
-
-      # Must be set before postinstall runs electron-rebuild
-      - name: Set C++20 for MacOS
-        if: matrix.platform == 'macos'
-        run: |
-          echo "CXXFLAGS=-std=gnu++20 -stdlib=libc++" >> $GITHUB_ENV
+            electron-windows-
 
       # Run the full postinstall: Electron binary download, patch-package,
       # electron-rebuild, and minify-locales.
@@ -111,48 +84,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_user_agent: 'pnpm'
-          USE_ELECTRON_CLANG: ${{ matrix.platform == 'linux' && '0' || '' }}
-
-      - name: build-linux
-        if: matrix.platform == 'linux'
-        run: pnpm run build:linux:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Mac builds are unsigned (no Developer ID); see release notes for the
-      # user-side xattr/codesign workaround. Per-arch script: electron-builder's
-      # --arm64/--x64 flags are additive over the config's arch list, so
-      # electron-builder.yml must not pin mac.target arches for the flag to
-      # actually restrict the build to a single arch.
-      - name: build-mac
-        if: matrix.platform == 'macos'
-        run: pnpm run build:mac:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: build-win
-        if: matrix.platform == 'windows'
-        run: pnpm run build:win:${{ matrix.arch }}
+        run: pnpm run build:win:x64
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: marktext-${{ matrix.name }}
+          name: marktext-fork-windows-x64
           retention-days: 7
           if-no-files-found: error
           path: |
             dist/*.exe
             dist/*.zip
-            dist/*.dmg
             dist/*.blockmap
             dist/*.yml
-            dist/*.AppImage
-            dist/*.snap
-            dist/*.deb
-            dist/*.rpm
-            dist/*.tar.gz
 
   release:
     name: Publish GitHub Release
@@ -173,15 +121,16 @@ jobs:
         with:
           path: artifacts
 
-      - name: Install Python 3.12
-        uses: actions/setup-python@v7.0.0
-        with:
-          python-version: '3.12'
-
-      - name: Merge architecture-specific update metadata
+      # Windows x64 is the only target, so a single latest.yml is correct and
+      # there is nothing to merge across architectures. Builder diagnostics are
+      # dropped because they are not useful to anyone downloading a release.
+      - name: Collect release files
         run: |
-          python -m pip install PyYAML==6.0.3
-          python scripts/merge-release-artifacts.py artifacts dist "${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          find artifacts -type f \
+            \( -name '*.exe' -o -name '*.zip' -o -name '*.blockmap' -o -name 'latest*.yml' \) \
+            -exec cp -v {} dist/ \;
+          ls -l dist
 
       - name: Generate SHA256SUMS.txt
         working-directory: dist
@@ -198,17 +147,13 @@ jobs:
           IS_PRERELEASE: ${{ contains(github.ref_name, '-') }}
         run: |
           {
+            echo "Windows x64 builds only. Use the \`-setup.exe\` installer, or the \`.zip\` for a no-install copy."
+            echo ""
             if [[ "$IS_PRERELEASE" == "true" ]]; then
               echo "## ❗ This is a pre-release"
               echo "- May contain bugs and unfinished features."
               echo ""
             fi
-            echo "## ⚠️ Note for macOS users"
-            echo "Builds are unsigned (no Apple Developer ID). After dragging MarkText into Applications, clear the quarantine flag once:"
-            echo '```'
-            echo 'xattr -d com.apple.quarantine /Applications/MarkText.app'
-            echo '```'
-            echo ""
             echo "## Verifying downloads"
             echo "All artifacts are listed with their SHA-256 in \`SHA256SUMS.txt\`. Verify with:"
             echo '```'
@@ -216,27 +161,18 @@ jobs:
             echo '```'
           } > release_body.md
 
-      - name: Select previous stable release
-        id: release-base
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
-          previous_tag=$(python scripts/select-release-base.py "${GITHUB_REF_NAME}" < releases.json)
-          echo "previous_tag=${previous_tag}" >> "$GITHUB_OUTPUT"
-          echo "Release notes range: ${previous_tag}...${GITHUB_REF_NAME}"
-
       # Immutable-release repos forbid adding assets to an already-published
       # release, and action-gh-release publishes before uploading the assets.
       # Create the release as a draft (assets allowed), then promote it to a
-      # published release in the next step.
+      # published release in the next step. `previous_tag` is left to
+      # generate_release_notes: a fresh fork usually has no earlier release, and
+      # the upstream helper errors out in that case.
       - name: Create draft release with assets
         uses: softprops/action-gh-release@v3.0.3
         with:
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
-          previous_tag: ${{ steps.release-base.outputs.previous_tag }}
           name: ${{ github.ref_name }}
           body_path: release_body.md
           fail_on_unmatched_files: true

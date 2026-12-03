@@ -1,6 +1,7 @@
 {
   "name": "marktext",
-  "version": "0.24.0-dev",
+  "version": "0.24.1",
+  "productName": "MarkText Fork",
   "description": "MarkText",
   "main": "./out/main/index.js",
   "author": {
@@ -25,10 +26,10 @@
       "url": "https://github.com/Tkaixiang"
     }
   ],
-  "homepage": "https://github.com/marktext/marktext",
+  "homepage": "https://github.com/bigbaidaaa/marktext",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/marktext/marktext.git"
+    "url": "git+https://github.com/bigbaidaaa/marktext.git"
   },
   "scripts": {
     "minify-locales": "tsx ../../scripts/minify-locales.ts",

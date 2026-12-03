@@ -1,9 +1,9 @@
 {
   "name": "marktext-monorepo",
-  "version": "0.24.0-dev",
+  "version": "0.24.1",
   "description": "MarkText monorepo root",
   "private": true,
-  "homepage": "https://github.com/marktext/marktext",
+  "homepage": "https://github.com/bigbaidaaa/marktext",
   "packageManager": "pnpm@10.33.4",
   "engines": {
     "node": ">=22.12.0",

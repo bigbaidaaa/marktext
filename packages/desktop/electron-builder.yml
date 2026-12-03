@@ -1,5 +1,9 @@
-appId: com.github.marktext.marktext
-productName: MarkText
+appId: com.bigbaidaaa.marktext
+productName: MarkText Fork
+publish:
+  provider: github
+  owner: bigbaidaaa
+  repo: marktext
 directories:
   buildResources: build
   output: ../../dist
@@ -82,50 +86,50 @@ asarUnpack:
   - resources/**
 fileAssociations:
   - ext: md
-    name: Markdown
+    name: MarkTextFork.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: icons/md.ico
   - ext: markdown
-    name: Markdown
+    name: MarkTextFork.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: icons/md.ico
   - ext: mmd
-    name: Markdown
+    name: MarkTextFork.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: icons/md.ico
   - ext: mdown
-    name: Markdown
+    name: MarkTextFork.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: icons/md.ico
   - ext: mdtxt
-    name: Markdown
+    name: MarkTextFork.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: icons/md.ico
   - ext: mdtext
-    name: Markdown
+    name: MarkTextFork.Markdown
     description: Markdown document
     mimeType: text/markdown
     role: Editor
     icon: icons/md.ico
 win:
-  executableName: marktext
-  artifactName: 'marktext-win-${arch}-${version}.${ext}'
+  executableName: marktext-fork
+  artifactName: 'marktext-fork-win-${arch}-${version}.${ext}'
   target:
     - target: 'nsis'
     - target: 'zip'
   icon: static/icon.ico
 nsis:
-  artifactName: 'marktext-win-${arch}-${version}-setup.${ext}'
+  artifactName: 'marktext-fork-win-${arch}-${version}-setup.${ext}'
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: true
@@ -135,7 +139,7 @@ nsis:
   perMachine: false
   include: windows/installer.nsh
 mac:
-  artifactName: 'marktext-mac-${arch}-${version}.${ext}'
+  artifactName: 'marktext-fork-mac-${arch}-${version}.${ext}'
   entitlementsInherit: build/mac/entitlements.mac.plist
   extendInfo:
     - NSCameraUsageDescription: Application requests access to the device's camera.
@@ -147,7 +151,7 @@ mac:
     - dmg
     - zip
 dmg:
-  artifactName: 'marktext-mac-${arch}-${version}.${ext}'
+  artifactName: 'marktext-fork-mac-${arch}-${version}.${ext}'
   contents:
     - x: 410
       y: 240
@@ -157,8 +161,8 @@ dmg:
       y: 240
       type: 'file'
 linux:
-  artifactName: 'marktext-linux-${version}.${ext}'
-  executableName: 'marktext'
+  artifactName: 'marktext-fork-linux-${version}.${ext}'
+  executableName: 'marktext-fork'
   description: 'A simple and elegant open-source markdown editor that focused on speed and usability.'
   maintainer: 'MarkText Contributors'
   category: 'Office;TextEditor;Utility'
@@ -167,7 +171,7 @@ linux:
   icon: 'static/icon.png'
   desktop:
     entry:
-      StartupWMClass: 'marktext'
+      StartupWMClass: 'marktext-fork'
       Keywords: 'marktext;'
   target:
     - AppImage
@@ -177,22 +181,22 @@ linux:
     - tar.gz
   fileAssociations:
     - ext: 'md'
-      name: 'Markdown'
+      name: 'MarkTextFork.Markdown'
       description: 'Markdown document'
     - ext: 'markdown'
-      name: 'Markdown'
+      name: 'MarkTextFork.Markdown'
       description: 'Markdown document'
     - ext: 'mmd'
-      name: 'Markdown'
+      name: 'MarkTextFork.Markdown'
       description: 'Markdown document'
     - ext: 'mdown'
-      name: 'Markdown'
+      name: 'MarkTextFork.Markdown'
       description: 'Markdown document'
     - ext: 'mdtxt'
-      name: 'Markdown'
+      name: 'MarkTextFork.Markdown'
       description: 'Markdown document'
     - ext: 'mdtext'
-      name: 'Markdown'
+      name: 'MarkTextFork.Markdown'
       description: 'Markdown document'
 # Setting `depends` replaces electron-builder's default list, so the defaults are
 # repeated here. The last two entries are added: Electron links libasound.so.2
